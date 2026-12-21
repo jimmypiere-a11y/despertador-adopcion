@@ -1,4 +1,4 @@
-# Visita la web cada 10 minutos para que Render (plan gratis) no la duerma.
+# Visita la web cada 5 minutos para que Render (plan gratis) no la duerma.
 # No usa claves ni datos: solo abre una dirección pública.
 name: Despertar la web
 
@@ -6,25 +6,35 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: write
 
 jobs:
+  # GitHub no respeta los 10 minutos en el plan gratis (a veces pasa horas sin ejecutarlo).
+  # Por eso cada ejecución se queda despierta casi 6 horas visitando la web cada 5 minutos;
+  # cuando llega la siguiente, reemplaza a la anterior y la vigilancia nunca se corta.
   visitar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 358
+    concurrency:
+      group: despertador
+      cancel-in-progress: true
     steps:
-      - name: Visitar la web
+      - name: Visitar la web cada 5 minutos
         run: |
-          for intento in 1 2 3; do
-            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 https://adopcion-responsable.onrender.com/health/ready || true)
-            echo "Intento $intento: respuesta $codigo"
-            [ "$codigo" = "200" ] && exit 0
-            sleep 20
+          fin=$((SECONDS + 350 * 60))
+          ok=0
+          while [ $SECONDS -lt $fin ]; do
+            codigo=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 https://adopcion-responsable.onrender.com/health/ready || true)
+            echo "$(date -u +%H:%M) respuesta $codigo"
+            [ "$codigo" = "200" ] && ok=$((ok + 1))
+            sleep 300
           done
-          echo "La web no respondió bien en 3 intentos."
-          exit 1
+          echo "Visitas con respuesta correcta: $ok"
+          [ $ok -gt 0 ]
 
   # GitHub pausa las tareas programadas de un repositorio sin cambios en 60 días.
   # Una vez al mes se anota la fecha para que el despertador nunca se pause.
