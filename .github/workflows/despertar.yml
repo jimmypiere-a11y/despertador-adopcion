@@ -28,7 +28,7 @@ jobs:
           fin=$((SECONDS + 350 * 60))
           ok=0
           while [ $SECONDS -lt $fin ]; do
-            codigo=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 https://adopcion-responsable.onrender.com/health/ready || true)
+            codigo=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 https://adopcionresponsable.onrender.com/health/ready || true)
             echo "$(date -u +%H:%M) respuesta $codigo"
             [ "$codigo" = "200" ] && ok=$((ok + 1))
             sleep 300
